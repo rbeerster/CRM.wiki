@@ -6,9 +6,11 @@ The prerequisites for installing the ChurchCRM application are:
 * MySQL or Mariah database
 
 ## Install Apache web server
+```bash
     yum install httpd mod_ssl  
     systemctl enable httpd  
     systemctl start httpd
+```
 
 #### Fix  mod_rewrite prerequisite editing /etc/httpd/conf/httpd.conf
     51c151  
@@ -17,8 +19,14 @@ The prerequisites for installing the ChurchCRM application are:
     > AllowOverride None  
 
 #### Reload the web server
+```bash
     systemctl reload httpd
+```
 
-
-
+#### Open the firewall
+```bash
+    firewall-cmd --permanent --zone=public --add-service=http
+    firewall-cmd --permanent --zone=public --add-service=https
+    firewall-cmd --reload
+```
 
