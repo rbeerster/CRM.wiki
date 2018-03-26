@@ -1,32 +1,340 @@
 # Installation on CentOS 7
 
 The prerequisites for installing the ChurchCRM application are:
+* Up to date CentOS 7 minimal installation
 * Apache web server
 * PHP 7.x Hypertext Preprocessor
 * MySQL or Mariah database
-
+## Up to date CentOS 7 minimal installation
+```
+yum -y update
+```
+#### Install some useful utilities
+```
+yum install unzip
+```
 ## Install Apache web server
-```bash
-    yum install httpd mod_ssl  
-    systemctl enable httpd  
-    systemctl start httpd
+```
+yum install httpd mod_ssl  
+systemctl enable httpd  
+systemctl start httpd
 ```
 
 #### Fix  mod_rewrite prerequisite editing /etc/httpd/conf/httpd.conf
-    51c151  
-    < AllowOverride All  
-    ---  
-    > AllowOverride None  
-
+```
+51c151  
+< AllowOverride All  
+---  
+> AllowOverride None  
+```
 #### Reload the web server
-```bash
-    systemctl reload httpd
+```
+systemctl reload httpd
+```
+#### Configure a self-signed certificate
+```
+cd /var/tmp
+mkdir cert
+cd cert
+openssl genrsa -des3 -out YOURSITE-ca.key 4096 (Condsider a password manager)
+chmod go= YOURSITE-ca.key
+openssl req -x509 -new -nodes -key YOURSITE-ca.key -sha256 -days 3650 -out YOURSITE-ca.crt
+openssl req -new -newkey rsa:3072 -nodes -keyout YOURSITE-key.pem -out YOURSITE-csr.pem
+openssl x509 -req -days 1095 -in YOURSITE-csr.pem -CA YOURSITE-ca.crt -CAkey YOURSITE-ca.key -set_serial 01 -out YOURSITE-crt.pem
+cp YOURSITE-crt.pem /etc/pki/tls/certs/
+cp YOURSITE-key.pem /etc/pki/tls/private/
+chmod g+r /etc/pki/tls/private/YOURSITE-key.pem
+chgrp nginx /etc/pki/tls/private/YOURSITE-key.pem
+```
+####Create a DH parameters file
+```
+openssl dhparam -out /etc/pki/tls/certs/dhparam.pem 2048
+chmod o= /etc/pki/tls/certs/dhparam.pem
+chgrp apache /etc/pki/tls/certs/dhparam.pem
+```
+#### Open the firewall
+```
+firewall-cmd --permanent --zone=public --add-service=http
+firewall-cmd --permanent --zone=public --add-service=https
+firewall-cmd --reload
+```
+Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOURSITE.DOMAIN` access.
+
+If this works continue.  If not please review the logs in `/var/log/httpd`.
+
+## Install the PHP Hypertext Preprocessor using the Webtatic repo
+```
+yum install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
+yum install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring php71w-fpm
+```
+#### Configure PHP editting /etc/php.ini.  Replace `America/New_York` with your timezone.
+```
+877c877
+< date.timezone = "America/New_York"
+---
+> ;date.timezone =
+```
+#### Test the PHP installation
+```
+cat > /var/www/html/info.php << EOF
+<?php phpinfo(); ?>
+EOF
+```
+Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should display information about your PHP installation.
+
+#### Install the MySQL Database
+```
+yum install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
+yum install mysql-server
+```
+#### Configure the MySQL Database
+```
+systemctl enable mysql
+systemctl start mysql
+mysql_secure_installation (Consider using a password manager)
+```
+#### Configure the database for ChurchCRM using `mysql -u root -p`
+```
+CREATE DATABASE churchcrm CHARACTER SET utf8;
+CREATE USER 'ccrmadm'@'localhost' IDENTIFIED BY 'REDACTED use a password manger';
+GRANT ALL PRIVILEGES ON churchcrm.* TO 'ccrmadm'@'localhhost' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+```
+## Start to install the ChurchCRM application
+```
+cd /usr/local/src/
+wget https://github.com/ChurchCRM/CRM/releases/download/RELEASE/ChurchCRM-RELEASE.zip
+cd /var/www/html/churchcrm
+unzip /usr/local/src/ChurchCRM-RELEASE.zip
+find /var/www/html/churchcrm -type d -exec chmod 755 {} \;
+find /var/www/html/churchcrm -type f -exec chmod 644 {} \;
+chown root:apache /var/www/html/churchcrm/logs
+chmod g+w /var/www/html/churchcrm/logs
+chown root:apache /var/www/html/churchcrm/Images
+chmod g+w /var/www/html/churchcrm/Images/
+chown root:apache /var/www/html/churchcrm/tmp_attach
+chmod g+w /var/www/html/churchcrm/tmp_attach/
+cp /var/www/html/churchcrm/Include/Config.php{.example,}
+chown root:apache /var/www/html/churchcrm/Include/Config.php
+chmod g=rw,o= /var/www/html/churchcrm/Include/Config.php
+cd /var/www/html/churchcrm
+ln -s signatures.json integrityCheck.json
+```
+#### Edit `/var/www/html/churchcrm/Include/Config.php`
+```
+11,15c11,15
+< $sSERVERNAME = 'localhost';
+< $dbPort = '3306';
+< $sUSER = 'ccrmadm';
+< $sPASSWORD = 'REDACTED see password manager';
+< $sDATABASE = 'churchcrm';
+---
+> $sSERVERNAME = '||DB_SERVER_NAME||';
+> $dbPort = '||DB_SERVER_PORT||';
+> $sUSER = '||DB_USER||';
+> $sPASSWORD = '||DB_PASSWORD||';
+> $sDATABASE = '||DB_NAME||';
+27c27
+< $sRootPath = '/churchcrm';
+---
+> $sRootPath = '||ROOT_PATH||';
+31c31
+< $bLockURL = TRUE;
+---
+> $bLockURL = FALSE;
+35c35
+< $URL[0] = 'https://church.home/churchcrm';
+---
+> $URL[0] = '||URL||';
+```
+#### Configure the Apache web server to serve the ChurchCRM application
+Edit `/etc/httpd/conf.d/ssl.conf` removing, but __saving__ the everything from `<Virtualhost>` to `</Virtualhost>`.  The `<Virtualhost>` part will be the beginning or `/etc/httpd/conf.d/YOURSITE.conf`. Save `/etc/httpd/conf.d/ssl.conf`.
+
+Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/YOURSITE.conf`. You should end up with something like this:
+```
+<VirtualHost *:443>
+
+  ServerAdmin root@church.home
+  ServerName church.home
+
+  DocumentRoot /var/www/html
+
+  # General setup for the virtual host, inherited from global configuration
+  #DocumentRoot "/var/www/html"
+  #ServerName www.example.com:443
+
+  # Use separate log files for the SSL virtual host; note that LogLevel
+  # is not inherited from httpd.conf.
+  ErrorLog logs/ssl_error_log
+  TransferLog logs/ssl_access_log
+  LogLevel warn
+
+  #   SSL Engine Switch:
+  #   Enable/Disable SSL for this virtual host.
+  SSLEngine on
+
+  #   SSL Protocol support:
+  # List the enable protocol levels with which clients will be able to
+  # connect.  Disable SSLv2 access by default:
+  SSLProtocol all -SSLv2
+
+  #   SSL Cipher Suite:
+  #   List the ciphers that the client is permitted to negotiate.
+  #   See the mod_ssl documentation for a complete list.
+  SSLCipherSuite HIGH:MEDIUM:!aNULL:!MD5:!SEED:!IDEA
+
+  #   Speed-optimized SSL Cipher configuration:
+  #   If speed is your main concern (on busy HTTPS servers e.g.),
+  #   you might want to force clients to specific, performance
+  #   optimized ciphers. In this case, prepend those ciphers
+  #   to the SSLCipherSuite list, and enable SSLHonorCipherOrder.
+  #   Caveat: by giving precedence to RC4-SHA and AES128-SHA
+  #   (as in the example below), most connections will no longer
+  #   have perfect forward secrecy - if the server's key is
+  #   compromised, captures of past or future traffic must be
+  #   considered compromised, too.
+  #SSLCipherSuite RC4-SHA:AES128-SHA:HIGH:MEDIUM:!aNULL:!MD5
+  #SSLHonorCipherOrder on 
+
+  #   Server Certificate:
+  # Point SSLCertificateFile at a PEM encoded certificate.  If
+  # the certificate is encrypted, then you will be prompted for a
+  # pass phrase.  Note that a kill -HUP will prompt again.  A new
+  # certificate can be generated using the genkey(1) command.
+  SSLCertificateFile /etc/pki/tls/certs/localhost.crt
+
+  #   Server Private Key:
+  #   If the key is not combined with the certificate, use this
+  #   directive to point at the key file.  Keep in mind that if
+  #   you've both a RSA and a DSA private key you can configure
+  #   both in parallel (to also allow the use of DSA ciphers, etc.)
+  SSLCertificateKeyFile /etc/pki/tls/private/localhost.key
+
+  #   Server Certificate Chain:
+  #   Point SSLCertificateChainFile at a file containing the
+  #   concatenation of PEM encoded CA certificates which form the
+  #   certificate chain for the server certificate. Alternatively
+  #   the referenced file can be the same as SSLCertificateFile
+  #   when the CA certificates are directly appended to the server
+  #   certificate for convinience.
+  #SSLCertificateChainFile /etc/pki/tls/certs/server-chain.crt
+
+  #   Certificate Authority (CA):
+  #   Set the CA certificate verification path where to find CA
+  #   certificates for client authentication or alternatively one
+  #   huge file containing all of them (file must be PEM encoded)
+  #SSLCACertificateFile /etc/pki/tls/certs/ca-bundle.crt
+
+  #   Client Authentication (Type):
+  #   Client certificate verification type and depth.  Types are
+  #   none, optional, require and optional_no_ca.  Depth is a
+  #   number which specifies how deeply to verify the certificate
+  #   issuer chain before deciding the certificate is not valid.
+  #SSLVerifyClient require
+  #SSLVerifyDepth  10
+
+  #   Access Control:
+  #   With SSLRequire you can do per-directory access control based
+  #   on arbitrary complex boolean expressions containing server
+  #   variable checks and other lookup directives.  The syntax is a
+  #   mixture between C and Perl.  See the mod_ssl documentation
+  #   for more details.
+  #<Location />
+  #SSLRequire (    %{SSL_CIPHER} !~ m/^(EXP|NULL)/ \
+  #            and %{SSL_CLIENT_S_DN_O} eq "Snake Oil, Ltd." \
+  #            and %{SSL_CLIENT_S_DN_OU} in {"Staff", "CA", "Dev"} \
+  #            and %{TIME_WDAY} >= 1 and %{TIME_WDAY} <= 5 \
+  #            and %{TIME_HOUR} >= 8 and %{TIME_HOUR} <= 20       ) \
+  #           or %{REMOTE_ADDR} =~ m/^192\.76\.162\.[0-9]+$/
+  #</Location>
+
+  #   SSL Engine Options:
+  #   Set various options for the SSL engine.
+  #   o FakeBasicAuth:
+  #     Translate the client X.509 into a Basic Authorisation.  This means that
+  #     the standard Auth/DBMAuth methods can be used for access control.  The
+  #     user name is the `one line' version of the client's X.509 certificate.
+  #     Note that no password is obtained from the user. Every entry in the user
+  #     file needs this password: `xxj31ZMTZzkVA'.
+  #   o ExportCertData:
+  #     This exports two additional environment variables: SSL_CLIENT_CERT and
+  #     SSL_SERVER_CERT. These contain the PEM-encoded certificates of the
+  #     server (always existing) and the client (only existing when client
+  #     authentication is used). This can be used to import the certificates
+  #     into CGI scripts.
+  #   o StdEnvVars:
+  #     This exports the standard SSL/TLS related `SSL_*' environment variables.
+  #     Per default this exportation is switched off for performance reasons,
+  #     because the extraction step is an expensive operation and is usually
+  #     useless for serving static content. So one usually enables the
+  #     exportation for CGI and SSI requests only.
+  #   o StrictRequire:
+  #     This denies access when "SSLRequireSSL" or "SSLRequire" applied even
+  #     under a "Satisfy any" situation, i.e. when it applies access is denied
+  #     and no other module can change it.
+  #   o OptRenegotiate:
+  #     This enables optimized SSL connection renegotiation handling when SSL
+  #     directives are used in per-directory context. 
+  #SSLOptions +FakeBasicAuth +ExportCertData +StrictRequire
+  <Files ~ "\.(cgi|shtml|phtml|php3?)$">
+  SSLOptions +StdEnvVars
+  </Files>
+  <Directory "/var/www/cgi-bin">
+  SSLOptions +StdEnvVars
+  </Directory>
+
+  #   SSL Protocol Adjustments:
+  #   The safe and default but still SSL/TLS standard compliant shutdown
+  #   approach is that mod_ssl sends the close notify alert but doesn't wait for
+  #   the close notify alert from client. When you need a different shutdown
+  #   approach you can use one of the following variables:
+  #   o ssl-unclean-shutdown:
+  #     This forces an unclean shutdown when the connection is closed, i.e. no
+  #     SSL close notify alert is send or allowed to received.  This violates
+  #     the SSL/TLS standard but is needed for some brain-dead browsers. Use
+  #     this when you receive I/O errors because of the standard approach where
+  #     mod_ssl sends the close notify alert.
+  #   o ssl-accurate-shutdown:
+  #     This forces an accurate shutdown when the connection is closed, i.e. a
+  #     SSL close notify alert is send and mod_ssl waits for the close notify
+  #     alert of the client. This is 100% SSL/TLS standard compliant, but in
+  #     practice often causes hanging connections with brain-dead browsers. Use
+  #     this only for browsers where you know that their SSL implementation
+  #     works correctly. 
+  #   Notice: Most problems of broken clients are also related to the HTTP
+  #   keep-alive facility, so you usually additionally want to disable
+  #   keep-alive for those clients, too. Use variable "nokeepalive" for this.
+  #   Similarly, one has to force some clients to use HTTP/1.0 to workaround
+  #   their broken HTTP/1.1 implementation. Use variables "downgrade-1.0" and
+  #   "force-response-1.0" for this.
+  BrowserMatch "MSIE [2-5]" \
+  nokeepalive ssl-unclean-shutdown \
+  downgrade-1.0 force-response-1.0
+
+  #   Per-Server Logging:
+  #   The home of a custom SSL log file. Use this when you want a
+  #   compact non-error SSL logfile on a virtual host basis.
+  CustomLog logs/ssl_request_log \
+  "%t %h %{SSL_PROTOCOL}x %{SSL_CIPHER}x \"%r\" %b"
+
+  <Directory /var/www/html/churchcrm>
+    RewriteEngine On
+
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    Require all granted
+ </Directory>
+
+</VirtualHost>
 ```
 
-#### Open the firewall
-```bash
-    firewall-cmd --permanent --zone=public --add-service=http
-    firewall-cmd --permanent --zone=public --add-service=https
-    firewall-cmd --reload
+#### Adjust SELinux permissions
 ```
+setsebool -P httpd_unified 1
+setsebool -P httpd_execmem 1
+```
+## Test the installation
+Open a browser to `http://YOURSITE.DOMAIN/churchcrm` and your site should rediret to https and display the login dialog box.
+
+
 
