@@ -46,7 +46,7 @@ cp YOURSITE-key.pem /etc/pki/tls/private/
 chmod g+r /etc/pki/tls/private/YOURSITE-key.pem
 chgrp nginx /etc/pki/tls/private/YOURSITE-key.pem
 ```
-####Create a DH parameters file
+#### Create a DH parameters file
 ```
 openssl dhparam -out /etc/pki/tls/certs/dhparam.pem 2048
 chmod o= /etc/pki/tls/certs/dhparam.pem
