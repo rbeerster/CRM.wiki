@@ -32,7 +32,7 @@ systemctl start httpd
 systemctl reload httpd
 ```
 #### Configure a self-signed certificate
-Since the ChurchCRM application authenticates users, it is important to protect the credentials (usernames and passwords).  Please create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
+Since the ChurchCRM application authenticates users, it is __important__ to protect the credentials (usernames and passwords).  Please create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
 ```
 cd /var/tmp
 mkdir cert
@@ -48,8 +48,9 @@ chmod g+r /etc/pki/tls/private/YOURSITE-key.pem
 chgrp apache /etc/pki/tls/private/YOURSITE-key.pem
 ```
 #### Create a DH parameters file
+This is not necessary until Apache version 2.4.8 or later and OpenSSL 1.0.2 or later.
 ```
-openssl dhparam -out /etc/pki/tls/certs/dhparam.pem 2048
+openssl dhparam -out /etc/pki/tls/certs/dhparam.pem 4096
 chmod o= /etc/pki/tls/certs/dhparam.pem
 chgrp apache /etc/pki/tls/certs/dhparam.pem
 ```
@@ -169,12 +170,12 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
   #   SSL Protocol support:
   # List the enable protocol levels with which clients will be able to
   # connect.  Disable SSLv2 access by default:
-  SSLProtocol all -SSLv2
+  SSLProtocol all -SSLv2 -SSLv3
 
   #   SSL Cipher Suite:
   #   List the ciphers that the client is permitted to negotiate.
   #   See the mod_ssl documentation for a complete list.
-  SSLCipherSuite HIGH:MEDIUM:!aNULL:!MD5:!SEED:!IDEA
+  SSLCipherSuite ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-DSS-AES128-GCM-SHA256:kEDH+AESGCM:ECDHE-RSA-AES128-SHA256:ECDHE-ECDSA-AES128-SHA256:ECDHE-RSA-AES128-SHA:ECDHE-ECDSA-AES128-SHA:ECDHE-RSA-AES256-SHA384:ECDHE-ECDSA-AES256-SHA384:ECDHE-RSA-AES256-SHA:ECDHE-ECDSA-AES256-SHA:DHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA:DHE-DSS-AES128-SHA256:DHE-RSA-AES256-SHA256:DHE-DSS-AES256-SHA:DHE-RSA-AES256-SHA:AES128-GCM-SHA256:AES256-GCM-SHA384:AES128-SHA:AES256-SHA:AES:CAMELLIA:!DES-CBC3-SHA:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!aECDH:!EDH-DSS-DES-CBC3-SHA:!EDH-RSA-DES-CBC3-SHA:!KRB5-DES-CBC3-SHA
 
   #   Speed-optimized SSL Cipher configuration:
   #   If speed is your main concern (on busy HTTPS servers e.g.),
@@ -187,7 +188,15 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
   #   compromised, captures of past or future traffic must be
   #   considered compromised, too.
   #SSLCipherSuite RC4-SHA:AES128-SHA:HIGH:MEDIUM:!aNULL:!MD5
-  #SSLHonorCipherOrder on 
+  SSLHonorCipherOrder on 
+
+  #   HTTP Strict Transport Security
+  #   You may need to comment this out if you are using a self-signed
+  #   certificate.
+  Header add Strict-Transport-Security "max-age=15768000"
+
+  #   DH Parameters for Apache 2.4.8 or later and OpenSSL 1.0.2 or later 
+  #SSLOpenSSLConfCmd DHParameters "/etc/pki/tls/certs/dhparam.pem"
 
   #   Server Certificate:
   # Point SSLCertificateFile at a PEM encoded certificate.  If
@@ -331,6 +340,10 @@ Open a browser to `http://YOURSITE.DOMAIN/churchcrm` and your site should redire
 
 #### Entering the Setup information
 In the dialog box enter the following information ...
+
+
+## Internet Accessible Sites
+If you site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: [https://www.ssllabs.com/ssltest]. The above SSL configuration should yield a very good rating. The SSL Labs site provides a lot of documentation.
 
 ## Troubleshooting
 In the event that the application is not correctly integrating with the PHP Hypertext Preprocessor, the database, or the web server, you will need to review the contents of the log files:
