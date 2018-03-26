@@ -10,17 +10,19 @@ The prerequisites for installing the ChurchCRM application are:
 yum -y update
 ```
 #### Install some useful utilities
-You may not want or need all of these packages, however these were installed on the virtual machine in this example. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install unzip.  You will need that to unpack the ChurchCRM application.
+You may not want or need all of these packages, however these were installed on the virtual machine in this example. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install `unzip`.  You will need that to unpack the ChurchCRM application.
 ```
 yum -y install unzip traceroute strace man autoconf automake binutils bison coreutils flex gcc gnutls gnutls-devel gmp gmp-devel libgcrypt libgcrypt-devel libidn libtool m4 make openssl openssl-devel wget zlib zlib-devel pcre pcre-devel ncurses ncurses-devel kernel-devel kernel-headers emacs-nox openssh-clients lsof bind-utils cmake gcc-c++ lsof net-tools tcpdump telnet logwatch nmap yum-utils policycoreutils-python
 ```
 ## Install Apache web server
+This will install the Apache web server and the mod_ssl Transport Layer Security module and enable the web server to start across reboots.
 ```
 yum -y install httpd mod_ssl  
 systemctl enable httpd  
 systemctl start httpd
 ```
-#### Fix  mod_rewrite prerequisite editing /etc/httpd/conf/httpd.conf
+#### Fix mod_rewrite prerequisite
+This will enable the Apache rewrite module to be enable later in the web server configuration. Edit `/etc/httpd/conf/httpd.conf`:
 ```
 51c151  
 < AllowOverride All  
@@ -28,16 +30,17 @@ systemctl start httpd
 > AllowOverride None  
 ```
 #### Reload the web server
+The web server configuration has changed so reload the new configuration.
 ```
 systemctl reload httpd
 ```
 #### Configure a self-signed certificate
-Since the ChurchCRM application authenticates users, it is __important__ to protect the credentials (usernames and passwords).  Please create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
+The ChurchCRM application authenticates users, therefore, it is __important__ to protect the credentials (usernames and passwords).  Please create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
 ```
 cd /var/tmp
 mkdir cert
 cd cert
-openssl genrsa -des3 -out YOURSITE-ca.key 4096 (Condsider a password manager)
+openssl genrsa -des3 -out YOURSITE-ca.key 4096 (Consider using a password manager)
 chmod go= YOURSITE-ca.key
 openssl req -x509 -new -nodes -key YOURSITE-ca.key -sha256 -days 3650 -out YOURSITE-ca.crt
 openssl req -new -newkey rsa:3072 -nodes -keyout YOURSITE-key.pem -out YOURSITE-csr.pem
@@ -63,7 +66,7 @@ firewall-cmd --reload
 ```
 Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOURSITE.DOMAIN` access.  You should see the Apache installation page showing "Testing 123.."
 
-If this works continue.  If not please review the logs in `/var/log/httpd/*`.
+If this works continue.  If not please review the logs in `/var/log/httpd/*` and address any errors.
 
 ## Install the PHP Hypertext Preprocessor using the Webtatic repo
 These commands install the Webtastic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
@@ -98,11 +101,13 @@ EOF
 Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should display information about your PHP installation.
 
 #### Install the MySQL Database
+These commands install the MySQL datebase.  You can alternately install the MariaDB database.
 ```
 yum install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
 yum install mysql-server
 ```
 #### Configure the MySQL Database
+These command enable the database to start across reboots and secure the installation setting the root (database administrator) password.
 ```
 systemctl enable mysql
 systemctl start mysql
@@ -203,14 +208,14 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
   # the certificate is encrypted, then you will be prompted for a
   # pass phrase.  Note that a kill -HUP will prompt again.  A new
   # certificate can be generated using the genkey(1) command.
-  SSLCertificateFile /etc/pki/tls/certs/localhost.crt
+  SSLCertificateFile /etc/pki/tls/certs/YOURSITE-crt.pem
 
   #   Server Private Key:
   #   If the key is not combined with the certificate, use this
   #   directive to point at the key file.  Keep in mind that if
   #   you've both a RSA and a DSA private key you can configure
   #   both in parallel (to also allow the use of DSA ciphers, etc.)
-  SSLCertificateKeyFile /etc/pki/tls/private/localhost.key
+  SSLCertificateKeyFile /etc/pki/tls/private/YOURSITE-key.pem
 
   #   Server Certificate Chain:
   #   Point SSLCertificateChainFile at a file containing the
@@ -343,17 +348,20 @@ In the dialog box enter the following information ...
 
 
 ## Internet Accessible Sites
-If you site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: [https://www.ssllabs.com/ssltest]. The above SSL configuration should yield a very good rating. The SSL Labs site provides a lot of documentation.
+If your site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: https://www.ssllabs.com/ssltest. The above SSL configuration should yield a very good rating if a real Certificate Authority was used to sign you Certificate Signing Request. The SSL Labs site provides a lot of documentation.
 
 ## Troubleshooting
 In the event that the application is not correctly integrating with the PHP Hypertext Preprocessor, the database, or the web server, you will need to review the contents of the log files:
-*The ChurchCRM application `/var/www/html/churchcrm/logs/*`
-*The MySQL database `/var/log/mysql.log
-*The Apache web server `/var/log/httpd/*`
-*SELinux `/var/log/audit/audit.log`
+* The ChurchCRM application `/var/www/html/churchcrm/logs/*`
+* The MySQL database `/var/log/mysql.log
+* The Apache web server `/var/log/httpd/*`
+* SELinux `/var/log/audit/audit.log`
+
+#### The ChurchCRM Application
+If the site renders without CSS, check the permissions on the `/var/www/html/churchcrm` directory.
 
 #### SELinux
-If you suspect SELinux is causing problems or you find `denied` actions in the `/var/log/audit/audit.log`, your can TEMPORARILY set SELINUX from Enforcing to Permissive:
+If you suspect SELinux is causing problems or you find `denied` actions in the `/var/log/audit/audit.log`, your can __temporarily__ set SELinux from Enforcing to Permissive:
 ```
 setenforce 0
 ```
@@ -363,15 +371,15 @@ grep denied /var/log/audit/audit.log | audit2allow -M local
 semodule -i local.pp
 kill -USR1 `cat /run/auditd.pid`
 ```
-This can be kind of a rinse, lather, and repeat process.  Just increment the local about to local1, local2, etc. as needed.
+This can be kind of a rinse, lather, and repeat process.  Just increment the `local` above to `local1`, `local2`, etc. as needed.
 #### Verify the setup dialog correctly captured your settings
-A `diff` of your configuration file `/var/www/html/churchcrm/Include/Config.php` should show something similar to this:
+A `diff` of your configuration file: `diff /var/www/html/churchcrm/Include/Config.php{,.example}` should show something similar to this:
 ```
 11,15c11,15
 < $sSERVERNAME = 'localhost';
 < $dbPort = '3306';
 < $sUSER = 'ccrmadm';
-< $sPASSWORD = 'REDACTED see password manager';
+< $sPASSWORD = 'REDACTED use a password manager';
 < $sDATABASE = 'churchcrm';
 ---
 > $sSERVERNAME = '||DB_SERVER_NAME||';
