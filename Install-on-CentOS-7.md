@@ -10,16 +10,16 @@ The prerequisites for installing the ChurchCRM application are:
 yum -y update
 ```
 #### Install some useful utilities
+You may not want or need all of these packages, however these were installed on the virtual machine in this example. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install unzip.  You will need that to unpack the ChurchCRM application.
 ```
-yum install unzip
+yum -y install unzip traceroute strace man autoconf automake binutils bison coreutils flex gcc gnutls gnutls-devel gmp gmp-devel libgcrypt libgcrypt-devel libidn libtool m4 make openssl openssl-devel wget zlib zlib-devel pcre pcre-devel ncurses ncurses-devel kernel-devel kernel-headers emacs-nox openssh-clients lsof bind-utils cmake gcc-c++ lsof net-tools tcpdump telnet logwatch nmap yum-utils policycoreutils-python
 ```
 ## Install Apache web server
 ```
-yum install httpd mod_ssl  
+yum -y install httpd mod_ssl  
 systemctl enable httpd  
 systemctl start httpd
 ```
-
 #### Fix  mod_rewrite prerequisite editing /etc/httpd/conf/httpd.conf
 ```
 51c151  
@@ -32,6 +32,7 @@ systemctl start httpd
 systemctl reload httpd
 ```
 #### Configure a self-signed certificate
+Since the ChurchCRM application authenticates users, it is important to protect the credentials (usernames and passwords).  Please create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
 ```
 cd /var/tmp
 mkdir cert
@@ -44,7 +45,7 @@ openssl x509 -req -days 1095 -in YOURSITE-csr.pem -CA YOURSITE-ca.crt -CAkey YOU
 cp YOURSITE-crt.pem /etc/pki/tls/certs/
 cp YOURSITE-key.pem /etc/pki/tls/private/
 chmod g+r /etc/pki/tls/private/YOURSITE-key.pem
-chgrp nginx /etc/pki/tls/private/YOURSITE-key.pem
+chgrp apache /etc/pki/tls/private/YOURSITE-key.pem
 ```
 #### Create a DH parameters file
 ```
@@ -53,23 +54,36 @@ chmod o= /etc/pki/tls/certs/dhparam.pem
 chgrp apache /etc/pki/tls/certs/dhparam.pem
 ```
 #### Open the firewall
+These firewall commands will open port 80 (http) and port 443 (https).  This will allow network access to the web server.
 ```
 firewall-cmd --permanent --zone=public --add-service=http
 firewall-cmd --permanent --zone=public --add-service=https
 firewall-cmd --reload
 ```
-Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOURSITE.DOMAIN` access.
+Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOURSITE.DOMAIN` access.  You should see the Apache installation page showing "Testing 123.."
 
-If this works continue.  If not please review the logs in `/var/log/httpd`.
+If this works continue.  If not please review the logs in `/var/log/httpd/*`.
 
 ## Install the PHP Hypertext Preprocessor using the Webtatic repo
+These commands install the Webtastic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
 ```
 yum install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
 yum install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring php71w-fpm
 ```
-#### Configure PHP editting /etc/php.ini.  Replace `America/New_York` with your timezone.
+#### Configure PHP
+Edit `/etc/php.ini` and replace `America/New_York` with your timezone.  You may need to increase the size of `post_max_size` and `upload_max_filesize` even more than this example.
 ```
-877c877
+155d154
+< short_open_tag On
+657c656
+< post_max_size = 10M
+---
+> post_max_size = 8M
+800c799
+< upload_max_filesize = 8M
+---
+> upload_max_filesize = 2M
+878c877
 < date.timezone = "America/New_York"
 ---
 > ;date.timezone =
@@ -93,14 +107,20 @@ systemctl enable mysql
 systemctl start mysql
 mysql_secure_installation (Consider using a password manager)
 ```
-#### Configure the database for ChurchCRM using `mysql -u root -p`
+#### Configure the database for the ChurchCRM application
+Using `mysql -u root -p` add the database, user, and privileges.
 ```
 CREATE DATABASE churchcrm CHARACTER SET utf8;
-CREATE USER 'ccrmadm'@'localhost' IDENTIFIED BY 'REDACTED use a password manger';
+CREATE USER 'ccrmadm'@'localhost' IDENTIFIED BY 'REDACTED use a password manager';
 GRANT ALL PRIVILEGES ON churchcrm.* TO 'ccrmadm'@'localhhost' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
 ```
-## Start to install the ChurchCRM application
+These SQL commands create a database named `churchcrm` and a database user named `ccrmadm` and grants that user access to all of the tables that will be created in the `churchcrm` database.
+
+## Start to install the ChurchCRM application files
+You can install the ChurchCRM application anywhere under the web server document root.  This example is using the `var/www/html/churchcrm` directory under the default document root `/var/www/html`.
+
+All of the ChurchCRM application files are unzipped, directory and file permissions are corrected, the pre-configured configuration file is created with the correct permissions, and the file integrity check is setup.
 ```
 cd /usr/local/src/
 wget https://github.com/ChurchCRM/CRM/releases/download/RELEASE/ChurchCRM-RELEASE.zip
@@ -120,33 +140,6 @@ chmod g=rw,o= /var/www/html/churchcrm/Include/Config.php
 cd /var/www/html/churchcrm
 ln -s signatures.json integrityCheck.json
 ```
-#### Edit `/var/www/html/churchcrm/Include/Config.php`
-```
-11,15c11,15
-< $sSERVERNAME = 'localhost';
-< $dbPort = '3306';
-< $sUSER = 'ccrmadm';
-< $sPASSWORD = 'REDACTED see password manager';
-< $sDATABASE = 'churchcrm';
----
-> $sSERVERNAME = '||DB_SERVER_NAME||';
-> $dbPort = '||DB_SERVER_PORT||';
-> $sUSER = '||DB_USER||';
-> $sPASSWORD = '||DB_PASSWORD||';
-> $sDATABASE = '||DB_NAME||';
-27c27
-< $sRootPath = '/churchcrm';
----
-> $sRootPath = '||ROOT_PATH||';
-31c31
-< $bLockURL = TRUE;
----
-> $bLockURL = FALSE;
-35c35
-< $URL[0] = 'https://church.home/churchcrm';
----
-> $URL[0] = '||URL||';
-```
 #### Configure the Apache web server to serve the ChurchCRM application
 Edit `/etc/httpd/conf.d/ssl.conf` removing, but __saving__ the everything from `<Virtualhost>` to `</Virtualhost>`.  The `<Virtualhost>` part will be the beginning or `/etc/httpd/conf.d/YOURSITE.conf`. Save `/etc/httpd/conf.d/ssl.conf`.
 
@@ -154,8 +147,8 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
 ```
 <VirtualHost *:443>
 
-  ServerAdmin root@church.home
   ServerName church.home
+  ServerAdmin root@church.home
 
   DocumentRoot /var/www/html
 
@@ -319,7 +312,6 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
 
   <Directory /var/www/html/churchcrm>
     RewriteEngine On
-
     Options Indexes FollowSymLinks
     AllowOverride All
     Require all granted
@@ -329,12 +321,61 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
 ```
 
 #### Adjust SELinux permissions
+If you are using SELinux, you will need to set these permissions.
 ```
 setsebool -P httpd_unified 1
 setsebool -P httpd_execmem 1
 ```
 ## Test the installation
-Open a browser to `http://YOURSITE.DOMAIN/churchcrm` and your site should rediret to https and display the login dialog box.
+Open a browser to `http://YOURSITE.DOMAIN/churchcrm` and your site should redirect to https and display the setup dialog.
 
+#### Entering the Setup information
+In the dialog box enter the following information ...
 
+## Troubleshooting
+In the event that the application is not correctly integrating with the PHP Hypertext Preprocessor, the database, or the web server, you will need to review the contents of the log files:
+*The ChurchCRM application `/var/www/html/churchcrm/logs/*`
+*The MySQL database `/var/log/mysql.log
+*The Apache web server `/var/log/httpd/*`
+*SELinux `/var/log/audit/audit.log`
 
+#### SELinux
+If you suspect SELinux is causing problems or you find `denied` actions in the `/var/log/audit/audit.log`, your can TEMPORARILY set SELINUX from Enforcing to Permissive:
+```
+setenforce 0
+```
+N.B a reboot will set this back to Enforcing.  If you continue to find more denied actions in the auditd log file, you can try these commands:
+```
+grep denied /var/log/audit/audit.log | audit2allow -M local
+semodule -i local.pp
+kill -USR1 `cat /run/auditd.pid`
+```
+This can be kind of a rinse, lather, and repeat process.  Just increment the local about to local1, local2, etc. as needed.
+#### Verify the setup dialog correctly captured your settings
+A `diff` of your configuration file `/var/www/html/churchcrm/Include/Config.php` should show something similar to this:
+```
+11,15c11,15
+< $sSERVERNAME = 'localhost';
+< $dbPort = '3306';
+< $sUSER = 'ccrmadm';
+< $sPASSWORD = 'REDACTED see password manager';
+< $sDATABASE = 'churchcrm';
+---
+> $sSERVERNAME = '||DB_SERVER_NAME||';
+> $dbPort = '||DB_SERVER_PORT||';
+> $sUSER = '||DB_USER||';
+> $sPASSWORD = '||DB_PASSWORD||';
+> $sDATABASE = '||DB_NAME||';
+27c27
+< $sRootPath = '/churchcrm';
+---
+> $sRootPath = '||ROOT_PATH||';
+31c31
+< $bLockURL = TRUE;
+---
+> $bLockURL = FALSE;
+35c35
+< $URL[0] = 'https://church.home/churchcrm';
+---
+> $URL[0] = '||URL||';
+```
