@@ -371,7 +371,10 @@ grep denied /var/log/audit/audit.log | audit2allow -M local
 semodule -i local.pp
 kill -USR1 `cat /run/auditd.pid`
 ```
-This can be kind of a rinse, lather, and repeat process.  Just increment the `local` above to `local1`, `local2`, etc. as needed.
+This can be kind of a rinse, lather, and repeat process.  Just increment the `local` above to `local1`, `local2`, etc. as needed. After you are no longer seeing any denied actions in the auditd log, set SELinux back to Enforcing:
+```
+setenforce 1
+```
 #### Verify the setup dialog correctly captured your settings
 A `diff` of your configuration file: `diff /var/www/html/churchcrm/Include/Config.php{,.example}` should show something similar to this:
 ```
