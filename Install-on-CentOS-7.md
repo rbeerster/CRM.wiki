@@ -72,7 +72,7 @@ If this works continue.  If not please review the logs in `/var/log/httpd/*` and
 These commands install the Webtastic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
 ```
 yum install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
-yum install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring php71w-fpm
+yum install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring
 ```
 #### Configure PHP
 Edit `/etc/php.ini` and replace `America/New_York` with your timezone.  You may need to increase the size of `post_max_size` and `upload_max_filesize` even more than this example.
@@ -91,6 +91,11 @@ Edit `/etc/php.ini` and replace `America/New_York` with your timezone.  You may 
 < date.timezone = "America/New_York"
 ---
 > ;date.timezone =
+```
+#### Restart the web server
+The installation of PHP changed the web server configuration, therefore, a restart is required for the changes to take effect.
+```
+systemctl restart httpd
 ```
 #### Test the PHP installation
 ```
