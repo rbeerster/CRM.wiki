@@ -24,7 +24,7 @@ systemctl enable httpd
 systemctl start httpd
 ```
 #### Fix mod_rewrite prerequisite
-This will enable the Apache rewrite module to be enable later in the web server configuration. Edit `/etc/httpd/conf/httpd.conf`:
+This will allow the Apache rewrite module to be enabled later in the web server configuration. Edit `/etc/httpd/conf/httpd.conf`:
 ```
 51c151  
 < AllowOverride All  
@@ -37,7 +37,9 @@ The web server configuration has changed so reload the new configuration.
 systemctl reload httpd
 ```
 #### Configure a self-signed certificate
-The ChurchCRM application authenticates users, therefore, it is __important__ to protect the credentials (usernames and passwords).  Please create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
+The ChurchCRM application authenticates users, therefore, it is __important__ to protect the credentials (usernames and passwords).  Do create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
+
+If you are just __testing__ the ChurchCRM application, the installation of mod_ssl above will create a self-signed certificate, `/etc/pki/tls/certs/localhosts.crt` and key, `/etc/pki/tls/private/localhost.key`.  Feel free to use this certificate and key for testing.  You should not use any self-signed certificate for a production ChurchCRM instance.
 ```
 cd /var/tmp
 mkdir cert
@@ -68,7 +70,7 @@ firewall-cmd --reload
 ```
 Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOURSITE.DOMAIN` access.  You should see the Apache installation page showing "Testing 123.."
 
-If this works continue.  If not please review the logs in `/var/log/httpd/*` and address any errors.
+If this works, continue.  If not, review the logs in `/var/log/httpd/*` and address any errors.
 
 ## Install the PHP Hypertext Preprocessor using the Webtatic repo
 These commands install the Webtatic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
@@ -111,13 +113,13 @@ Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should displa
 rm /var/www/html/info.php
 ```
 ## Install the MySQL Database
-These commands install the MySQL datebase.  You can alternately install the MariaDB database. Just skip installing the repository in the first yum command.
+These commands install the MySQL datebase.  You can alternately install the MariaDB database. Just skip installing the repository in the first `yum` command.
 ```
 yum -y install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
 yum -y install mysql-server
 ```
 #### Configure the MySQL Database
-These command enable the database to start across reboots and secure the installation setting the root (database administrator) password.
+These commands enable the database to start across reboots and secure the installation setting the root (database administrator) password.
 ```
 systemctl enable mysql
 systemctl start mysql
@@ -225,7 +227,7 @@ cd /var/www/html/churchcrm
 ln -s signatures.json integrityCheck.json
 ```
 #### Configure the Apache web server to serve the ChurchCRM application
-Edit `/etc/httpd/conf.d/ssl.conf` removing, but __saving__ the everything from `<Virtualhost>` to `</Virtualhost>`.  The `<Virtualhost>` part will be the beginning of `/etc/httpd/conf.d/YOURSITE.conf`. Save `/etc/httpd/conf.d/ssl.conf`.
+Edit `/etc/httpd/conf.d/ssl.conf` removing, but __saving__ everything from `<Virtualhost>` to `</Virtualhost>`.  The `<Virtualhost>` part will be the beginning of `/etc/httpd/conf.d/YOURSITE.conf`. Save `/etc/httpd/conf.d/ssl.conf`.
 
 Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/YOURSITE.conf`. You should end up with something like this:
 ```
@@ -442,7 +444,7 @@ Enter the datebase, `churchcrm` in this example.
 Enter the datebase user, `ccrmadm` in this example.
 Enter the datebase password twice and click Next.
 
-This should display the login dialog box. If the login dialog box is not display review the Troubleshooting section.
+This should display the login dialog box. If the login dialog box is not displayed, review the Troubleshooting section.
 
 ## Internet Accessible Sites
 If your site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: https://www.ssllabs.com/ssltest. The above SSL configuration should yield a very good rating if a real Certificate Authority was used to sign your Certificate Signing Request. The SSL Labs site provides a lot of documentation.
@@ -462,13 +464,13 @@ If you suspect SELinux is causing problems or you find `denied` actions in the `
 ```
 setenforce 0
 ```
-N.B a reboot will set this back to Enforcing.  If you continue to find more denied actions in the auditd log file, you can try these commands:
+Note: A reboot will set this back to Enforcing.  If you continue to find more denied actions in the auditd log, `/var/log/audit/audit.log` file, you can try these commands:
 ```
 grep denied /var/log/audit/audit.log | audit2allow -M local
 semodule -i local.pp
 kill -USR1 `cat /run/auditd.pid`
 ```
-This can be kind of a rinse, lather, and repeat process.  Just increment the `local` above to `local1`, `local2`, etc. as needed. After you are no longer seeing any denied actions in the auditd log, set SELinux back to Enforcing:
+This can be kind of a rinse, lather, and repeat process.  Just increment the `local` above to `local1`, `local2`, etc. as needed. After you are no longer seeing any denied actions in the auditd log, `/var/log/audit/audit.log`, set SELinux back to Enforcing:
 ```
 setenforce 1
 ```
