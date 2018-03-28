@@ -110,7 +110,7 @@ Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should displa
 ```
 rm /var/www/html/info.php
 ```
-#### Install the MySQL Database
+## Install the MySQL Database
 These commands install the MySQL datebase.  You can alternately install the MariaDB database. Just skip installing the repository in the first yum command.
 ```
 yum -y install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
