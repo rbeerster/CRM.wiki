@@ -1,8 +1,10 @@
 # Installation on CentOS 7
 
-The prerequisites for installing the ChurchCRM application are:
+These installation instructions assume some familiarity with Linux. Successful installation of the ChurchCRM application will require root privilege, editing configuration files, and restarting processes. Just be careful when you cut and paste or type the commands.
+
+The software prerequisites for installing the ChurchCRM application are:
 * Up to date CentOS 7 minimal installation
-* Apache web server
+* Apache web server (Nginx is not supported at this time)
 * PHP 7.x Hypertext Preprocessor
 * MySQL or MariaDB database
 ## Up to date CentOS 7 minimal installation
@@ -10,11 +12,11 @@ The prerequisites for installing the ChurchCRM application are:
 yum -y update
 ```
 #### Install some useful utilities
-You may not want or need all of these packages, however these were installed on the virtual machine in this example. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install `unzip`.  You will need that to unpack the ChurchCRM application.
+You may not want or need all of these packages, however these were installed on the virtual machine in this example installation. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install `unzip`.  You will need that to unpack the ChurchCRM application.
 ```
 yum -y install unzip traceroute strace man autoconf automake binutils bison coreutils flex gcc gnutls gnutls-devel gmp gmp-devel libgcrypt libgcrypt-devel libidn libtool m4 make openssl openssl-devel wget zlib zlib-devel pcre pcre-devel ncurses ncurses-devel kernel-devel kernel-headers emacs-nox openssh-clients lsof bind-utils cmake gcc-c++ lsof net-tools tcpdump telnet logwatch nmap yum-utils policycoreutils-python
 ```
-## Install Apache web server
+## Install the Apache web server
 This will install the Apache web server and the mod_ssl Transport Layer Security module and enable the web server to start across reboots.
 ```
 yum -y install httpd mod_ssl  
@@ -75,7 +77,7 @@ yum -y install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
 yum -y install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring
 ```
 #### Configure PHP
-Edit `/etc/php.ini` and replace `America/New_York` with your timezone.  You may need to increase the size of `post_max_size` and `upload_max_filesize` even more than this example.
+Edit `/etc/php.ini` and replace `America/New_York` with your timezone.  You may need to increase the size of `post_max_size` and `upload_max_filesize` even more than this example. For a production instance of the ChurchCRM application you may need to increase `memory_limit`.
 ```
 155d154
 < short_open_tag On
@@ -98,15 +100,18 @@ The installation of PHP changed the web server configuration, therefore, a resta
 systemctl restart httpd
 ```
 #### Test the PHP installation
+This creates a file without using an editor. It is a typical example of a "here document". See: https://en.wikipedia.org/wiki/Here_document
 ```
 cat > /var/www/html/info.php << EOF
 <?php phpinfo(); ?>
 EOF
 ```
-Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should display information about your PHP installation.
-
+Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should display information about your PHP installation.  If this works, delete the test file.
+```
+rm /var/www/html/info.php
+```
 #### Install the MySQL Database
-These commands install the MySQL datebase.  You can alternately install the MariaDB database.
+These commands install the MySQL datebase.  You can alternately install the MariaDB database. Just skip installing the repository in the first yum command.
 ```
 yum -y install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
 yum -y install mysql-server
@@ -118,12 +123,82 @@ systemctl enable mysql
 systemctl start mysql
 mysql_secure_installation (Consider using a password manager)
 ```
+Here is the dialog from `mysql_secure_installation`:
+```
+
+
+
+NOTE: RUNNING ALL PARTS OF THIS SCRIPT IS RECOMMENDED FOR ALL MySQL
+      SERVERS IN PRODUCTION USE!  PLEASE READ EACH STEP CAREFULLY!
+
+In order to log into MySQL to secure it, we'll need the current
+password for the root user.  If you've just installed MySQL, and
+you haven't set the root password yet, the password will be blank,
+so you should just press enter here.
+
+Enter current password for root (enter for none): *<-- Just press enter*
+OK, successfully used password, moving on...
+
+Setting the root password ensures that nobody can log into the MySQL
+root user without the proper authorisation.
+
+Set root password? [Y/n] Y *<-- Enter Y*
+New password: *<-- Set the root password*
+Re-enter new password: *<-- Enter the root password again*
+Password updated successfully!
+Reloading privilege tables..
+ ... Success!
+
+
+By default, a MySQL installation has an anonymous user, allowing anyone
+to log into MySQL without having to have a user account created for
+them.  This is intended only for testing, and to make the installation
+go a bit smoother.  You should remove them before moving into a
+production environment.
+
+Remove anonymous users? [Y/n] Y *<-- Enter Y*
+ ... Success!
+
+Normally, root should only be allowed to connect from 'localhost'.  This
+ensures that someone cannot guess at the root password from the network.
+
+Disallow root login remotely? [Y/n] Y *<-- Enter Y*
+ ... Success!
+
+By default, MySQL comes with a database named 'test' that anyone can
+access.  This is also intended only for testing, and should be removed
+before moving into a production environment.
+
+Remove test database and access to it? [Y/n] Y
+ - Dropping test database...
+ERROR 1008 (HY000) at line 1: Can't drop database 'test'; database doesn't exist
+ ... Failed!  Not critical, keep moving...
+ - Removing privileges on test database...
+ ... Success!
+
+Reloading the privilege tables will ensure that all changes made so far
+will take effect immediately.
+
+Reload privilege tables now? [Y/n] Y *<-- Enter Y*
+ ... Success!
+
+
+
+
+All done!  If you've completed all of the above steps, your MySQL
+installation should now be secure.
+
+Thanks for using MySQL!
+
+
+Cleaning up...
+```
 #### Configure the database for the ChurchCRM application
-Using `mysql -u root -p` add the database, user, and privileges.
+Using the `mysql -u root -p` command and entering the root password, add the database, ChurchCRM user, and minimal database/table access privileges.`
 ```
 CREATE DATABASE churchcrm CHARACTER SET utf8;
 CREATE USER 'ccrmadm'@'localhost' IDENTIFIED BY 'REDACTED use a password manager';
-GRANT ALL PRIVILEGES ON churchcrm.* TO 'ccrmadm'@'localhhost' WITH GRANT OPTION;
+GRANT ALTER, CREATE, CREATE VIEW, DELETE, DROP, INSERT, SELECT, UPDATE ON churchcrm.* TO 'ccrmadm'@'localhost';
 FLUSH PRIVILEGES;
 ```
 These SQL commands create a database named `churchcrm` and a database user named `ccrmadm` and grants that user access to all of the tables that will be created in the `churchcrm` database.
@@ -131,28 +206,26 @@ These SQL commands create a database named `churchcrm` and a database user named
 ## Start to install the ChurchCRM application files
 You can install the ChurchCRM application anywhere under the web server document root.  This example is using the `var/www/html/churchcrm` directory under the default document root `/var/www/html`.
 
-All of the ChurchCRM application files are unzipped, directory and file permissions are corrected, the pre-configured configuration file is created with the correct permissions, and the file integrity check is setup.
+The latest release can be found at: https://github.com/ChurchCRM/CRM/releases.  Just substitute the release (e.g. 3.0.0) information for RELEASE below.
+
+All of the ChurchCRM application files are unzipped, directory and file permissions are corrected, and the file integrity check is setup.
 ```
 cd /usr/local/src/
 wget https://github.com/ChurchCRM/CRM/releases/download/RELEASE/ChurchCRM-RELEASE.zip
-cd /var/www/html/churchcrm
+cd /var/www/html
 unzip /usr/local/src/ChurchCRM-RELEASE.zip
 find /var/www/html/churchcrm -type d -exec chmod 755 {} \;
 find /var/www/html/churchcrm -type f -exec chmod 644 {} \;
 chown root:apache /var/www/html/churchcrm/logs
 chmod g+w /var/www/html/churchcrm/logs
-chown root:apache /var/www/html/churchcrm/Images
-chmod g+w /var/www/html/churchcrm/Images/
+chown -R apache:apache /var/www/html/churchcrm/Images
 chown root:apache /var/www/html/churchcrm/tmp_attach
 chmod g+w /var/www/html/churchcrm/tmp_attach/
-cp /var/www/html/churchcrm/Include/Config.php{.example,}
-chown root:apache /var/www/html/churchcrm/Include/Config.php
-chmod g=rw,o= /var/www/html/churchcrm/Include/Config.php
 cd /var/www/html/churchcrm
 ln -s signatures.json integrityCheck.json
 ```
 #### Configure the Apache web server to serve the ChurchCRM application
-Edit `/etc/httpd/conf.d/ssl.conf` removing, but __saving__ the everything from `<Virtualhost>` to `</Virtualhost>`.  The `<Virtualhost>` part will be the beginning or `/etc/httpd/conf.d/YOURSITE.conf`. Save `/etc/httpd/conf.d/ssl.conf`.
+Edit `/etc/httpd/conf.d/ssl.conf` removing, but __saving__ the everything from `<Virtualhost>` to `</Virtualhost>`.  The `<Virtualhost>` part will be the beginning of `/etc/httpd/conf.d/YOURSITE.conf`. Save `/etc/httpd/conf.d/ssl.conf`.
 
 Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/YOURSITE.conf`. You should end up with something like this:
 ```
@@ -329,6 +402,8 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
   CustomLog logs/ssl_request_log \
   "%t %h %{SSL_PROTOCOL}x %{SSL_CIPHER}x \"%r\" %b"
 
+  # Allow access to the churchcrm directory
+  # Note, RewriteEngine and AllowOverride
   <Directory /var/www/html/churchcrm>
     RewriteEngine On
     Options Indexes FollowSymLinks
@@ -338,7 +413,11 @@ Using the saved part of `/etc/httpd/conf.d/ssl.conf`, create `/etc/httpd/conf.d/
 
 </VirtualHost>
 ```
-
+#### Restart the web server
+The web server configuration has changed, therefore, a restart is required for the changes to take effect.
+```
+systemctl restart httpd
+```
 #### Adjust SELinux permissions
 If you are using SELinux, you will need to set these permissions.
 ```
@@ -348,9 +427,22 @@ setsebool -P httpd_execmem 1
 ## Test the installation
 Open a browser to `http://YOURSITE.DOMAIN/churchcrm` and your site should redirect to https and display the setup dialog.
 
-#### Entering the Setup information
-In the dialog box enter the following information ...
+#### Setup Dialog
+Review the information on the first setup page and correct any issues marked with an 'X'.
+![alt text](https://github.com/rbeerster/CRM.wiki/images/Setup/setup-1.png "Setup Screen 1")
+Make any changes and reload the page in your browser until you have all checkmarks. Then click Next.
+![alt text](https://github.com/rbeerster/CRM.wiki/images/Setup/setup-2.png "Setup Screen 2")
+Review this information and click Next.
+![alt text](https://github.com/rbeerster/CRM.wiki/images/Setup/setup-3.png "Setup Screen 3")
+Review this information and click Next.
+![alt text](https://github.com/rbeerster/CRM.wiki/images/Setup/setup-4.png "Setup Screen 4")
+Enter the database host, typically `localhost`.
+Enter the database port, typically `3306` for MySQL.
+Enter the datebase, `churchcrm` in this example.
+Enter the datebase user, `ccrmadm` in this example.
+Enter the datebase password twice and click Next.
 
+This should display th login dialog box. If the login dialog box is not display review the Troubleshooting section.
 
 ## Internet Accessible Sites
 If your site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: https://www.ssllabs.com/ssltest. The above SSL configuration should yield a very good rating if a real Certificate Authority was used to sign your Certificate Signing Request. The SSL Labs site provides a lot of documentation.
