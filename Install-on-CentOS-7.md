@@ -69,7 +69,7 @@ Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOU
 If this works continue.  If not please review the logs in `/var/log/httpd/*` and address any errors.
 
 ## Install the PHP Hypertext Preprocessor using the Webtatic repo
-These commands install the Webtastic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
+These commands install the Webtatic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
 ```
 yum install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
 yum install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring
