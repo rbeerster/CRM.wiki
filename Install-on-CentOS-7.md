@@ -71,8 +71,8 @@ If this works continue.  If not please review the logs in `/var/log/httpd/*` and
 ## Install the PHP Hypertext Preprocessor using the Webtatic repo
 These commands install the Webtatic repo and the miscellaneous PHP utilities that the ChurchCRM application needs.
 ```
-yum install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
-yum install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring
+yum -y install https://mirror.webtatic.com/yum/el7/webtatic-release.rpm
+yum -y install php71w php71w-pear php71w-mcrypt php71w-mysql php71w-zip php71w-phar php71w-gd php71w-mbstring
 ```
 #### Configure PHP
 Edit `/etc/php.ini` and replace `America/New_York` with your timezone.  You may need to increase the size of `post_max_size` and `upload_max_filesize` even more than this example.
@@ -108,8 +108,8 @@ Open your local browser to `http://YOURSITE.DOMAIN/info.php`. This should displa
 #### Install the MySQL Database
 These commands install the MySQL datebase.  You can alternately install the MariaDB database.
 ```
-yum install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
-yum install mysql-server
+yum -y install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
+yum -y install mysql-server
 ```
 #### Configure the MySQL Database
 These command enable the database to start across reboots and secure the installation setting the root (database administrator) password.
