@@ -138,15 +138,15 @@ password for the root user.  If you've just installed MySQL, and
 you haven't set the root password yet, the password will be blank,
 so you should just press enter here.
 
-Enter current password for root (enter for none): *<-- Just press enter*
+Enter current password for root (enter for none): <-- Just press enter
 OK, successfully used password, moving on...
 
 Setting the root password ensures that nobody can log into the MySQL
 root user without the proper authorisation.
 
-Set root password? [Y/n] Y *<-- Enter Y*
-New password: *<-- Set the root password*
-Re-enter new password: *<-- Enter the root password again*
+Set root password? [Y/n] Y <-- Enter Y
+New password: <-- Set the root password
+Re-enter new password: <-- Enter the root password again
 Password updated successfully!
 Reloading privilege tables..
  ... Success!
@@ -158,13 +158,13 @@ them.  This is intended only for testing, and to make the installation
 go a bit smoother.  You should remove them before moving into a
 production environment.
 
-Remove anonymous users? [Y/n] Y *<-- Enter Y*
+Remove anonymous users? [Y/n] Y <-- Enter Y
  ... Success!
 
 Normally, root should only be allowed to connect from 'localhost'.  This
 ensures that someone cannot guess at the root password from the network.
 
-Disallow root login remotely? [Y/n] Y *<-- Enter Y*
+Disallow root login remotely? [Y/n] Y <-- Enter Y
  ... Success!
 
 By default, MySQL comes with a database named 'test' that anyone can
@@ -181,7 +181,7 @@ ERROR 1008 (HY000) at line 1: Can't drop database 'test'; database doesn't exist
 Reloading the privilege tables will ensure that all changes made so far
 will take effect immediately.
 
-Reload privilege tables now? [Y/n] Y *<-- Enter Y*
+Reload privilege tables now? [Y/n] Y <-- Enter Y
  ... Success!
 
 
