@@ -442,7 +442,7 @@ Enter the datebase, `churchcrm` in this example.
 Enter the datebase user, `ccrmadm` in this example.
 Enter the datebase password twice and click Next.
 
-This should display th login dialog box. If the login dialog box is not display review the Troubleshooting section.
+This should display the login dialog box. If the login dialog box is not display review the Troubleshooting section.
 
 ## Internet Accessible Sites
 If your site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: https://www.ssllabs.com/ssltest. The above SSL configuration should yield a very good rating if a real Certificate Authority was used to sign your Certificate Signing Request. The SSL Labs site provides a lot of documentation.
