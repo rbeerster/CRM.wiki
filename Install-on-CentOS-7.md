@@ -171,7 +171,7 @@ By default, MySQL comes with a database named 'test' that anyone can
 access.  This is also intended only for testing, and should be removed
 before moving into a production environment.
 
-Remove test database and access to it? [Y/n] Y
+Remove test database and access to it? [Y/n] Y <-- Enter Y
  - Dropping test database...
 ERROR 1008 (HY000) at line 1: Can't drop database 'test'; database doesn't exist
  ... Failed!  Not critical, keep moving...
