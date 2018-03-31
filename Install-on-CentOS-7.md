@@ -452,7 +452,7 @@ If your site is accessible from the public Internet, you should test the Transpo
 ## Troubleshooting
 In the event that the application is not correctly integrating with the PHP Hypertext Preprocessor, the database, or the web server, you will need to review the contents of the log files:
 * The ChurchCRM application `/var/www/html/churchcrm/logs/*`
-* The MySQL database `/var/log/mysql.log
+* The MySQL database `/var/log/mysql.log`
 * The Apache web server `/var/log/httpd/*`
 * SELinux `/var/log/audit/audit.log`
 
