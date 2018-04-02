@@ -120,7 +120,7 @@ yum -y install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
 yum -y install mysql-server
 ```
 #### Configure the MySQL Database
-These commands enable the database to start across reboots and secures the installation by setting the root (database administrator) password and removing remote network database access.
+These commands enable the database to start across reboots and secure the installation by setting the root (database administrator) password and removing remote network database access.
 ```
 systemctl enable mysql
 systemctl start mysql
