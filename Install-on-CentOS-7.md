@@ -443,7 +443,7 @@ Enter the database host, typically `localhost`.
 Enter the database port, typically `3306` for MySQL.
 Enter the datebase, `churchcrm` in this example.
 Enter the datebase user, `ccrmadm` in this example.
-Enter the datebase password twice and click Next.
+Enter and confirm the datebase password and click Next.
 
 This should display the login dialog box. If the login dialog box is not displayed, review the Troubleshooting section.
 
