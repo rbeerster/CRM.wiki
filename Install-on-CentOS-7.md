@@ -1,6 +1,6 @@
 # Installation on CentOS 7
 
-These installation instructions assume some familiarity with Linux. Successful installation of the ChurchCRM application will require root privilege, editing configuration files, and restarting processes. Just be careful when you cut and paste or type the commands.
+These installation instructions assume some familiarity with the Linux operating system and using the command line interpreter. Successful installation of the ChurchCRM application will require root privilege, editing configuration files, and restarting processes. Just take care when you cut and paste or type the commands.
 
 The software prerequisites for installing the ChurchCRM application are:
 * Up to date CentOS 7 minimal installation
@@ -12,7 +12,7 @@ The software prerequisites for installing the ChurchCRM application are:
 yum -y update
 ```
 #### Install some useful utilities
-You may not want or need all of these packages, however these were installed on the virtual machine in this example installation. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install `unzip`.  You will need that to unpack the ChurchCRM application.
+You may not want or need all of these packages. However, these were installed on the virtual machine in this example installation to add to the CentOS minimal installation. You can review what each of these packages does using the command `yum info PACKAGE_NAME`. If you choose not to install this list, make sure you at least install `wget` and `unzip` packages.  Those are used to fetch and uncompress the ChurchCRM application. Additionally, installing the `policycoreutils-python` package will aid in troubleshooting SELinux issues.
 ```
 yum -y install unzip traceroute strace man autoconf automake binutils bison coreutils flex gcc gnutls gnutls-devel gmp gmp-devel libgcrypt libgcrypt-devel libidn libtool m4 make openssl openssl-devel wget zlib zlib-devel pcre pcre-devel ncurses ncurses-devel kernel-devel kernel-headers emacs-nox openssh-clients lsof bind-utils cmake gcc-c++ lsof net-tools tcpdump telnet logwatch nmap yum-utils policycoreutils-python
 ```
@@ -39,7 +39,7 @@ systemctl reload httpd
 #### Configure a self-signed certificate
 The ChurchCRM application authenticates users, therefore, it is __important__ to protect the credentials (usernames and passwords).  Do create a self-signed certificate or have a Certificate Authority sign your Certificate Signing Request (the `YOURSITE-csr.pem` file below).
 
-If you are just __testing__ the ChurchCRM application, the installation of mod_ssl above will create a self-signed certificate, `/etc/pki/tls/certs/localhosts.crt` and key, `/etc/pki/tls/private/localhost.key`.  Feel free to use this certificate and key for testing.  You should not use any self-signed certificate for a production ChurchCRM instance.
+If you are just __testing__ the ChurchCRM application, the installation of mod_ssl above will create a self-signed certificate, `/etc/pki/tls/certs/localhosts.crt` and key, `/etc/pki/tls/private/localhost.key`.  Feel free to use this certificate and key for testing.  You should __not__ use any self-signed certificate for a production ChurchCRM instance.
 ```
 cd /var/tmp
 mkdir cert
@@ -62,12 +62,13 @@ chmod o= /etc/pki/tls/certs/dhparam.pem
 chgrp apache /etc/pki/tls/certs/dhparam.pem
 ```
 #### Open the firewall
-These firewall commands will open port 80 (http) and port 443 (https).  This will allow network access to the web server.
+These firewall commands will open port 80 (http) and port 443 (https).  This allows network access to the web server.
 ```
 firewall-cmd --permanent --zone=public --add-service=http
 firewall-cmd --permanent --zone=public --add-service=https
 firewall-cmd --reload
 ```
+#### Test the Apache web server and firewall configuration
 Open a local web browser and test both `http://YOURSITE.DOMAIN` and `https://YOURSITE.DOMAIN` access.  You should see the Apache installation page showing "Testing 123.."
 
 If this works, continue.  If not, review the logs in `/var/log/httpd/*` and address any errors.
@@ -102,7 +103,7 @@ The installation of PHP changed the web server configuration, therefore, a resta
 systemctl restart httpd
 ```
 #### Test the PHP installation
-This creates a file without using an editor. It is a typical example of a "here document". See: https://en.wikipedia.org/wiki/Here_document
+This creates a file containing a PHP command without using an editor. It is a typical example of a "here document". See: https://en.wikipedia.org/wiki/Here_document.
 ```
 cat > /var/www/html/info.php << EOF
 <?php phpinfo(); ?>
@@ -119,7 +120,7 @@ yum -y install http://repo.mysql.com/mysql-community-release-el7-5.noarch.rpm
 yum -y install mysql-server
 ```
 #### Configure the MySQL Database
-These commands enable the database to start across reboots and secure the installation setting the root (database administrator) password.
+These commands enable the database to start across reboots and secures the installation by setting the root (database administrator) password and removing remote network database access.
 ```
 systemctl enable mysql
 systemctl start mysql
@@ -205,12 +206,12 @@ FLUSH PRIVILEGES;
 ```
 These SQL commands create a database named `churchcrm` and a database user named `ccrmadm` and grants that user access to all of the tables that will be created in the `churchcrm` database.
 
-## Start to install the ChurchCRM application files
+## Install the ChurchCRM application files
 You can install the ChurchCRM application anywhere under the web server document root.  This example is using the `var/www/html/churchcrm` directory under the default document root `/var/www/html`.
 
-The latest release can be found at: https://github.com/ChurchCRM/CRM/releases.  Just substitute the release (e.g. 3.0.0) information for RELEASE below.
+The latest release can be found at: https://github.com/ChurchCRM/CRM/releases.  Just substitute the release (e.g. 3.0.2) information for RELEASE below.
 
-All of the ChurchCRM application files are unzipped, directory and file permissions are corrected, and the file integrity check is setup.
+All of the ChurchCRM application files are unzipped, the directory and file permissions are corrected, and the file integrity check is setup.
 ```
 cd /usr/local/src/
 wget https://github.com/ChurchCRM/CRM/releases/download/RELEASE/ChurchCRM-RELEASE.zip
@@ -436,7 +437,7 @@ Make any changes and reload the page in your browser until you have all checkmar
 ![alt text](https://raw.githubusercontent.com/wiki/rbeerster/CRM/images/Setup/setup-2.png "Setup Screen 2")
 Review this information and click Next.
 ![alt text](https://raw.githubusercontent.com/wiki/rbeerster/CRM/images/Setup/setup-3.png "Setup Screen 3")
-Review this information and click Next.
+Enter the Root Path for your installation. In this example it is `/churchcrm`.  Enter the Base URL.  The example development VM used here was `church-dev.home`. You will need to enter `https://YOURSITE.DOMAIN` and click Next.
 ![alt text](https://raw.githubusercontent.com/wiki/rbeerster/CRM/images/Setup/setup-4.png "Setup Screen 4")
 Enter the database host, typically `localhost`.
 Enter the database port, typically `3306` for MySQL.
@@ -448,6 +449,8 @@ This should display the login dialog box. If the login dialog box is not display
 
 ## Internet Accessible Sites
 If your site is accessible from the public Internet, you should test the Transport Layer Security configuration of your site using: https://www.ssllabs.com/ssltest. The above SSL configuration should yield a very good rating if a real Certificate Authority was used to sign your Certificate Signing Request. The SSL Labs site provides a lot of documentation.
+
+Free certificates are availale from LetsEncrypt.  For CentOS installation instructions see: https://www.tecmint.com/install-lets-encrypt-ssl-certificate-to-secure-apache-on-rhel-centos/.
 
 ## Troubleshooting
 In the event that the application is not correctly integrating with the PHP Hypertext Preprocessor, the database, or the web server, you will need to review the contents of the log files:
